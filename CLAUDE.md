@@ -231,8 +231,10 @@ media_resampling_speaker ────────┘
 ```
 
 Both resamplers force 48 kHz, because the mixer needs one common sample rate. `micro_wake_word` reads channel 1 of the
-stereo `i2s_mics` microphone with `gain_factor: 4` (XVF3800: gain 1). The `stop` model is internal and the
-`activate_stop_word_once` script enables it only while the assistant speaks.
+stereo `i2s_mics` microphone with `gain_factor: 4` (XVF3800: gain 1). `voice_assistant` sends Home Assistant both
+channels, as Voice PE does: channel 0, and channel 1 with `voice_assistant_tap2_gain_factor` (16, XVF3800: 4, so 4 times
+the wake word gain). Home Assistant can select either channel for STT. Nobody measured these gains on our hardware.
+The `stop` model is internal and the `activate_stop_word_once` script enables it only while the assistant speaks.
 
 ### Home Assistant interface
 

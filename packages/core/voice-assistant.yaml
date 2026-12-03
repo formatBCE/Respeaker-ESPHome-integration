@@ -19,6 +19,9 @@ substitutions:
   factory_reset_cancelled_sound_file: https://raw.githubusercontent.com/formatBCE/Respeaker-ESPHome-integration/${satellite_core_ref}/sounds/factory_reset_cancelled.opus
   factory_reset_confirmed_sound_file: https://raw.githubusercontent.com/formatBCE/Respeaker-ESPHome-integration/${satellite_core_ref}/sounds/factory_reset_confirmed.opus
   error_cloud_expired_sound_file: https://raw.githubusercontent.com/formatBCE/Respeaker-ESPHome-integration/${satellite_core_ref}/sounds/error_cloud_expired.opus
+  # Gain of the second voice assistant tap (the wake word channel). 4 times the
+  # micro_wake_word gain, as in Voice PE.
+  voice_assistant_tap2_gain_factor: "16"
 
 external_components:
   # Wake word audio (esphome/esphome#21885) is not in ESPHome 2026.11. Remove
@@ -203,9 +206,16 @@ select:
 
 voice_assistant:
   id: va
+  # Home Assistant gets both channels. It verifies the wake word, and it can
+  # select either channel for speech-to-text.
   microphone:
-    microphone: i2s_mics
-    channels: 0
+    - microphone: i2s_mics
+      channels: 0
+    - microphone: i2s_mics
+      channels: 1
+      # Gain before the 16-bit truncation keeps the resolution that wake word
+      # verification needs.
+      gain_factor: ${voice_assistant_tap2_gain_factor}
   media_player: external_media_player
   micro_wake_word: mww
   # Used only when Home Assistant asks for it: microWakeWord then proposes
