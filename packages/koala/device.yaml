@@ -34,7 +34,7 @@ esphome:
   name_add_mac_suffix: true
   project: 
     name: formatbce.Koala Satellite
-    version: 2027.1.0b2
+    version: 2027.1.0b3
 
 esp32:
   flash_size: 16MB
