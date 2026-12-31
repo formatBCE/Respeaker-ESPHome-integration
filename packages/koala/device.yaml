@@ -96,7 +96,11 @@ light:
     max_refresh_rate: 15ms
     num_leds: 43
     channel_colors: GRB
-    rmt_symbols: 96
+    rmt_symbols: 192
+    # Without DMA, an interrupt refills the RMT memory. Under audio load a late
+    # refill corrupts the frame, and the ring flickers. The ESP32-S3 has one RMT
+    # channel with DMA, so no other strip can use it.
+    use_dma: true
     default_transition_length: 0ms
     color_correct: [70%, 70%, 70%]
 

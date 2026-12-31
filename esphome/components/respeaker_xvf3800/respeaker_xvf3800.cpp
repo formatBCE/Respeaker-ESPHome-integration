@@ -301,6 +301,11 @@ bool RespeakerXVF3800::dfu_get_version_() {
     ESP_LOGW(TAG, "Read version failed");
     return false;
   }
+  // An answer of all zeros passes the status check, but no firmware has version 0.0.0
+  if (!version_resp[1] && !version_resp[2] && !version_resp[3]) {
+    ESP_LOGW(TAG, "Read version 0.0.0");
+    return false;
+  }
 
   // Three uint8_t values need at most "255.255.255" plus the null terminator.
   char version[12];
