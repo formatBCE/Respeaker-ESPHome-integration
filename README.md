@@ -24,6 +24,8 @@ The voice satellite core gives these features to all devices:
 - [TTS URI event](readme/tts_uri.md)
 - [Home Assistant blueprints](readme/blueprints.md)
 
+The Respeaker Lite and the Koala Satellite also have a [speaker equalizer](readme/speaker-eq.md).
+
 ## Releases
 
 All devices use one release tag, for example `2026.11.0`. The [tags page](https://github.com/formatBCE/Respeaker-ESPHome-integration/tags)

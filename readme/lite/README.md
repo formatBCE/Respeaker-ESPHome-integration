@@ -58,6 +58,7 @@ There are some additional things i've added for convenience:
 - TTS URI event `esphome.tts_uri`, sent to Home Assistant every time there's voice response (check out example automation to redirect response to other media player [here](/readme/tts_uri.md));
 - STT text event `esphome.stt_text`, sent every time there's text of response available (you may use it to display readable response on your dashboard, for example);
 - daily alarm functionality, read more on it [here](/readme/alarms.md);
+- speaker equalizer with live settings in Home Assistant, read more on it [here](/readme/speaker-eq.md);
 - "Snooze" for a ringing timer or alarm, read more on it [here](/readme/alarms.md#snooze). The "Snooze" wake word model was trained by [dlarkinsPonderosa](https://github.com/dlarkinsPonderosa).
 
 ## Releases and updates

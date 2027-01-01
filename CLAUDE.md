@@ -80,7 +80,7 @@ binaries, so it also proves that all URLs and the MD5 checksums are correct.
   restores its option index: add a channel at the end only. ewt-gen runs `esphome config` on the factory config alone
   before it adds the update block, so the package must not name `update_http_request` in `id()` or in a YAML id
   reference. It uses the C++ variable `update_http_request->` in lambdas, which only the compile needs.
-- `esphome/components/` — `respeaker_lite` (XMOS control of the Lite board), `respeaker_xvf3800` (XMOS DSP hub),
+- `esphome/components/` — `respeaker_lite` (XMOS control of the Lite board), `aic3204_eq` (speaker equalizer, Lite and Koala), `respeaker_xvf3800` (XMOS DSP hub),
   `aic3104` (codec), and `decimator` (the microphone platform: 48 kHz XMOS output to 16 kHz, 1 frame of 3; all devices).
 - `microwakeword/models/v2/` — the `kenobi` and `snooze` wake word models, served over raw GitHub URL at
   `${satellite_core_ref}`. `snooze` was trained by @dlarkinsPonderosa (XVF3800 repository #59/#60).
@@ -161,7 +161,7 @@ path first:
 ```yaml
 external_components:
   - source: { type: local, path: esphome/components }
-    components: [respeaker_lite, decimator]   # XVF3800: [respeaker_xvf3800, aic3104, decimator]
+    components: [respeaker_lite, decimator, aic3204_eq]   # XVF3800: [respeaker_xvf3800, aic3104, decimator]
 ```
 
 Do not commit that change. The same applies to the model and firmware URLs.
@@ -256,6 +256,19 @@ media_resampling_speaker ────────┘
 Both resamplers force 48 kHz, because the mixer needs one common sample rate. `micro_wake_word` reads channel 1 of the
 stereo `i2s_mics` microphone with `gain_factor: 4` (XVF3800: gain 1). The `stop` model is internal and the
 `activate_stop_word_once` script enables it only while the assistant speaks.
+
+### Speaker equalizer (Lite and Koala)
+
+`aic3204_eq` is a companion of the stock `aic3204` component, at the same I2C address. It writes only the biquad
+coefficients of the DAC (pages 44 and 45): a high-pass and two peaking cuts, set by the `Speaker EQ` entities in
+`packages/respeaker-lite/hardware.yaml`. Those are the three biquads of block PRB_P1, which the stock component selects.
+Check this again if ESPHome changes that block. Do not use it together with the `equalizer:` option of the stock
+component (ESPHome after 2026.12): both write the same registers.
+
+Its setup must run after the reset in `AIC3204::setup()` and before the DAC power-up 2.5 s later, because a running DAC
+locks the coefficients unless adaptive mode is on. A later change goes to the unused buffer, then the chip switches
+buffers. A coefficient must be below 1, so a filter can only cut. `biquad.h` has no ESPHome dependency, so you can test
+it with a native compiler.
 
 ### Home Assistant interface
 
