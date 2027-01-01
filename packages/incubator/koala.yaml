@@ -1,0 +1,84 @@
+# =============================================================================
+# Voice Incubator — Koala Satellite package
+#
+# Adds to the LED ring states of packages/koala/device.yaml: night mode, all
+# running timers, and the notices. Include it after the device package. The
+# colors of the voice phases come from the voice_color_* substitutions of
+# config/common/koala-incubator-base.yaml.
+# =============================================================================
+
+substitutions:
+  # The ring is limited to 70%, so it needs more than the default.
+  night_brightness: "0.3"
+  # The color of the ring as 0xRRGGBB.
+  ring_rgb: "(id(night) ? ${night_rgb} : int(id(led_ring).current_values.get_red() * 255) << 16 | int(id(led_ring).current_values.get_green() * 255) << 8 | int(id(led_ring).current_values.get_blue() * 255))"
+
+light:
+  - id: !extend voice_assistant_leds
+    effects:
+      - addressable_lambda:
+          name: "Timers"
+          update_interval: 100ms
+          lambda: |-
+            uint32_t leds[43];
+            incubator_timer::draw_timers(leds, 43, id(timers), (millis() - id(timer_received_ms)) / 1000.0f, ${ring_rgb}, id(night));
+            for (int i = 0; i < 43; i++) {
+              it[i] = Color(leds[i]);
+            }
+      - addressable_lambda:
+          name: "Notice"
+          update_interval: 20ms
+          lambda: |-
+            it.all() = Color(incubator_timer::notice_rgb(id(notice), millis() - id(notice_started_ms), ${ring_rgb}));
+
+script:
+  # These lists add to the scripts of the device package, so they run after it.
+  - id: !extend control_leds_voice_assistant_waiting_for_command_phase
+    then:
+      - script.execute: show_night_brightness
+  - id: !extend control_leds_voice_assistant_listening_for_command_phase
+    then:
+      - script.execute: show_night_brightness
+  - id: !extend control_leds_voice_assistant_thinking_phase
+    then:
+      - script.execute: show_night_brightness
+  - id: !extend control_leds_voice_assistant_replying_phase
+    then:
+      - script.execute: show_night_brightness
+  # Two timers or more are bright enough by day to tell their colors apart.
+  - id: !extend control_leds_timer_ticking
+    then:
+      - light.turn_on:
+          id: voice_assistant_leds
+          brightness: !lambda 'return std::max(id(led_ring).current_values.get_brightness(), id(timers).count > 1 ? 0.5f : 0.2f);'
+          effect: "Timers"
+      - script.execute: show_night_brightness
+  # Dark at night. The LED Ring light stays on in Home Assistant, and shows
+  # again in the morning.
+  - id: !extend control_leds_voice_assistant_idle_phase
+    then:
+      - if:
+          condition:
+            lambda: return id(night);
+          then:
+            - light.turn_off: voice_assistant_leds
+  - id: !extend control_leds
+    then:
+      - if:
+          condition:
+            lambda: return id(notice) != incubator_timer::NOTICE_NONE;
+          then:
+            - light.turn_on:
+                id: voice_assistant_leds
+                brightness: ${night_brightness}
+                effect: "Notice"
+
+  - id: show_night_brightness
+    then:
+      - if:
+          condition:
+            lambda: return id(night);
+          then:
+            - light.turn_on:
+                id: voice_assistant_leds
+                brightness: ${night_brightness}

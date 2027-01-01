@@ -124,6 +124,14 @@ incubator packages replace the rest:
   and replying show in it. `incubator/lite.yaml` and `incubator/xvf3800.yaml` extend those scripts of the device
   packages. Koala's effects take the `voice_color_*` substitutions of `koala/device.yaml`, which
   `koala-incubator-base.yaml` overrides.
+- Night mode, timers and notices: `voice.yaml` keeps the state (`night`, `timers`, `notice`), and `incubator/lite.yaml`,
+  `incubator/xvf3800.yaml` and `incubator/koala.yaml` draw it. They add to the `control_leds*` scripts of the device
+  packages with `!extend`, so the added actions run last. The drawing that is the same on each device is in
+  `esphome/components/incubator_timer/led_frames.h`. It has no ESPHome dependency, so you can test it with a native
+  compiler. On XVF3800 a new effect gets a name that `leds.yaml` does not know, and the extended
+  `led_animation_interval` draws it. Two frames for each tick make the ring flicker.
+- `night_rgb` is not the `0xFF4000` of Voice PE on Lite and Koala: at night brightness, gamma correction turns that into
+  plain red, the color of an error. The app sends `result` only at night.
 
 When you change `core/controls.yaml`, `core/media-player.yaml` or `core/voice-assistant.yaml`, port the change to the
 incubator copy.

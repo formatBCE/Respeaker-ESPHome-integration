@@ -15,11 +15,11 @@
 substitutions:
   # What the device tells the Voice Incubator app it is.
   incubator_model: koala
-  # The "Thinking" and "Replying" effects in the color of the speaker that the
-  # app recognized, else in the LED Ring color.
-  voice_color_red: "(id(speaker_rgb) >= 0 ? ((id(speaker_rgb) >> 16) & 0xFF) / 255.0f : light_color.get_red())"
-  voice_color_green: "(id(speaker_rgb) >= 0 ? ((id(speaker_rgb) >> 8) & 0xFF) / 255.0f : light_color.get_green())"
-  voice_color_blue: "(id(speaker_rgb) >= 0 ? (id(speaker_rgb) & 0xFF) / 255.0f : light_color.get_blue())"
+  # The voice effects in the color of the speaker that the app recognized, else
+  # in the LED Ring color. At night, in the night color.
+  voice_color_red: "(((id(speaker_rgb) >= 0 && !id(night) ? id(speaker_rgb) : ${ring_rgb}) >> 16 & 0xFF) / 255.0f)"
+  voice_color_green: "(((id(speaker_rgb) >= 0 && !id(night) ? id(speaker_rgb) : ${ring_rgb}) >> 8 & 0xFF) / 255.0f)"
+  voice_color_blue: "(((id(speaker_rgb) >= 0 && !id(night) ? id(speaker_rgb) : ${ring_rgb}) >> 0 & 0xFF) / 255.0f)"
 
 esphome:
   project:
@@ -33,3 +33,4 @@ packages:
   respeaker_lite_hardware: !include ../../packages/respeaker-lite/hardware.yaml
   incubator_call_speaker: !include ../../packages/incubator/call-speaker.yaml
   koala_device: !include ../../packages/koala/device.yaml
+  incubator_koala: !include ../../packages/incubator/koala.yaml

@@ -17,6 +17,16 @@
 # ("listening": listening for command), the command ended ("processing":
 # thinking), the answer is said ("responding": replying), the call ends (idle).
 # The app is not connected: not ready.
+#
+# Night mode (the app's "night" event, from the switch of the satellite's area
+# in Home Assistant): the device's own sounds do not play, except those of the
+# factory reset. The device packages show the voice phases and the timers dim
+# and in one warm color, and nothing between calls. A ringing timer is as
+# bright as ever. The app is silent where it can be, so a notice shows how the
+# command went.
+#
+# Notices are short signals over what the LEDs show (show_notice, led_frames.h
+# of the incubator_timer component). The device packages draw them.
 # =============================================================================
 
 substitutions:
@@ -33,6 +43,11 @@ substitutions:
   # speech follows it.
   volume_min: "0.4"
   volume_max: "0.85"
+  # The LED color (0xRRGGBB) and brightness at night. The defaults are for LEDs
+  # with gamma correction: at this brightness, less green gives plain red, the
+  # color of an error.
+  night_rgb: "0xFFB400"
+  night_brightness: "0.25"
   # The built-in sounds. Override one to use your own sound.
   mute_switch_on_sound_file: https://raw.githubusercontent.com/formatBCE/Respeaker-ESPHome-integration/${satellite_core_ref}/sounds/mute_switch_on.opus
   mute_switch_off_sound_file: https://raw.githubusercontent.com/formatBCE/Respeaker-ESPHome-integration/${satellite_core_ref}/sounds/mute_switch_off.opus
@@ -161,6 +176,25 @@ globals:
     type: bool
     restore_value: no
     initial_value: 'false'
+  # All running timers, for a ring that shows more than one. They count down
+  # from timer_received_ms.
+  - id: timers
+    type: incubator_timer::Timers
+    restore_value: no
+  # Night mode is on in the satellite's area.
+  - id: night
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+  # The notice on the LEDs, and when it started (show_notice).
+  - id: notice
+    type: incubator_timer::Notice
+    restore_value: no
+    initial_value: incubator_timer::NOTICE_NONE
+  - id: notice_started_ms
+    type: uint32_t
+    restore_value: no
+    initial_value: '0'
   # What the device packages read (core/timers-alarm.yaml on main).
   - id: first_active_timer
     type: incubator_timer::Timer
@@ -260,7 +294,7 @@ script:
 
   # Plays one of the sounds (an audio_file id) as an announcement. With
   # priority, it stops the current announcement first; without, it does not
-  # play over one.
+  # play over one. At night only the factory reset sounds play: they warn.
   - id: play_sound
     parameters:
       priority: bool
@@ -268,20 +302,24 @@ script:
     then:
       - if:
           condition:
-            lambda: return priority;
+            lambda: return !id(night) || sound_file.rfind("factory_reset", 0) == 0;
           then:
-            - media_player.stop:
-                id: external_media_player
-                announcement: true
-      - lambda: |-
-          if (id(external_media_player).state != media_player::MediaPlayerState::MEDIA_PLAYER_STATE_ANNOUNCING || priority) {
-            id(playing_sound) = true;
-            id(external_media_player)
-              ->make_call()
-              .set_media_url("audio-file://" + sound_file)
-              .set_announcement(true)
-              .perform();
-          }
+            - if:
+                condition:
+                  lambda: return priority;
+                then:
+                  - media_player.stop:
+                      id: external_media_player
+                      announcement: true
+            - lambda: |-
+                if (id(external_media_player).state != media_player::MediaPlayerState::MEDIA_PLAYER_STATE_ANNOUNCING || priority) {
+                  id(playing_sound) = true;
+                  id(external_media_player)
+                    ->make_call()
+                    .set_media_url("audio-file://" + sound_file)
+                    .set_announcement(true)
+                    .perform();
+                }
 
   - id: stop_announcement
     then:
@@ -312,19 +350,20 @@ script:
             if (id(app_announcing)) return ${voice_assist_replying_phase_id};
             return ${voice_assist_idle_phase_id};
 
-  # The command went wrong: the error phase for a second.
-  - id: show_error
+  # Shows a notice on the LEDs for its time, then what they showed before. The
+  # device packages extend control_leds to draw it.
+  - id: show_notice
     mode: restart
+    parameters:
+      kind: int
     then:
-      - script.execute:
-          id: set_phase
-          phase: ${voice_assist_error_phase_id}
-      - delay: 1s
-      - if:
-          condition:
-            lambda: return !id(call_active);
-          then:
-            - script.execute: set_idle_phase
+      - lambda: |-
+          id(notice) = static_cast<incubator_timer::Notice>(kind);
+          id(notice_started_ms) = millis();
+      - script.execute: control_leds
+      - delay: !lambda return incubator_timer::notice_duration(id(notice));
+      - lambda: id(notice) = incubator_timer::NOTICE_NONE;
+      - script.execute: control_leds
 
   # "Stop", said alone, is listened for while a response is said and while a
   # timer rings.
@@ -442,7 +481,8 @@ voice_incubator:
         id(call_active) = true;
         id(speaker_rgb) = -1;
         id(call_by_wake_word) = wake_word != "follow_up" && wake_word != "manual";
-    - script.stop: show_error
+        id(notice) = incubator_timer::NOTICE_NONE;
+    - script.stop: show_notice
     - script.execute: duck_music
     # Whatever was announced stops for the new call.
     - script.execute: stop_announcement
@@ -479,13 +519,15 @@ voice_incubator:
     - logger.log:
         format: "Call ended: %s"
         args: [reason.c_str()]
-    # An error stays on for its second (show_error).
+    - script.execute: set_idle_phase
+    # Another satellite heard the wake word better and answers it.
     - if:
         condition:
-          not:
-            script.is_running: show_error
+          lambda: return reason == "answered_elsewhere";
         then:
-          - script.execute: set_idle_phase
+          - script.execute:
+              id: show_notice
+              kind: !lambda return incubator_timer::NOTICE_ELSEWHERE;
   on_event:
     - logger.log:
         format: "Event %s: stage=%s"
@@ -507,6 +549,13 @@ voice_incubator:
           id(timer_total_s) = event_data.get_float("total", 1.0f);
           id(timer_paused) = event_data.get_int("paused") != 0;
           id(timer_received_ms) = millis();
+          auto &timers_now = id(timers);
+          timers_now.count = std::min<int>(event_data.get_int("count", event_data.get_int("shown")), incubator_timer::MAX_TIMERS);
+          timers_now.scale = event_data.get_float("scale", id(timer_total_s));
+          for (int k = 0; k < timers_now.count; k++) {
+            timers_now.left[k] = event_data.get_float("left" + std::to_string(k), id(timer_left_s));
+            timers_now.color[k] = event_data.get_int("color" + std::to_string(k), -1);
+          }
           id(check_if_timers_active).execute();
           if (id(is_timer_active)) {
             id(fetch_first_active_timer).execute();
@@ -526,6 +575,12 @@ voice_incubator:
           id(duck_music).execute();
         } else if (event_type == "monitoring") {
           id(duck_music).execute();
+        } else if (event_type == "night") {
+          id(night) = event_data.get_bool("on");
+          id(control_leds).execute();
+        } else if (event_type == "result") {
+          // Only at night: the app shows how the command went, and says nothing.
+          id(show_notice).execute(event_data.get_bool("ok") ? incubator_timer::NOTICE_DONE : incubator_timer::NOTICE_FAILED);
         }
     # The call's phases.
     - if:
@@ -556,11 +611,6 @@ voice_incubator:
           lambda: 'return !id(call_active) && (event_type == "monitoring" || event_type == "announcement");'
         then:
           - script.execute: set_idle_phase
-    - if:
-        condition:
-          lambda: 'return event_type == "result" && !event_data.get_bool("ok");'
-        then:
-          - script.execute: show_error
   # "Stop" said over the response: the call ends, and what it says is cut off.
   on_stop_word:
     - voice_incubator.cancel:

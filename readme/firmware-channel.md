@@ -141,3 +141,25 @@ The incubator firmware does not have these functions of the other firmware:
 - The timers that Home Assistant keeps.
 
 To get these functions again, change back to `Stable` or `Beta`.
+
+### Night mode
+
+The Voice Incubator app has a night mode for each area. When it is on, the device does this:
+
+- The LEDs are dim and amber during a command and while a timer runs. Between commands they are off.
+- The sounds of the device do not play. The sounds of the factory reset still play.
+- One slow green pulse shows that the command was done. Two quick red blinks show that it was not done.
+- A timer that rings is as bright as in the day.
+
+If the user light of the device is on, it stays on in Home Assistant, but the LEDs are off. They come on again when night
+mode ends. On the Respeaker Lite and the Koala Satellite, an effect of that light continues at night.
+
+To change the color and the brightness, set the substitutions `night_rgb` and `night_brightness`.
+
+### Timers and other satellites
+
+- The LED ring of the Respeaker XVF3800 and of the Koala Satellite shows a maximum of six timers. Each timer has its own
+  color. The full ring is the time of the longest timer.
+- The Respeaker Lite has one LED. It shows only that a timer runs.
+- If another satellite answers the command, the LEDs show a short dim light. It is cyan on the Respeaker Lite. It has the
+  color of the LED ring on the other devices.

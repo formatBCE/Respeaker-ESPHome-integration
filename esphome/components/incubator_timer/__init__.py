@@ -4,7 +4,7 @@ The device packages read the first active timer from the first_active_timer
 global (seconds_left, total_seconds). The Voice Incubator app keeps the timers,
 so the voice_assistant component is absent, and its Timer type with it. This
 component only brings the type: its header is included in every build that
-lists it.
+lists it. So is led_frames.h, the LED drawing that the device packages share.
 """
 
 import esphome.config_validation as cv
