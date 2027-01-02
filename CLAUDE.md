@@ -73,11 +73,12 @@ binaries, so it also proves that all URLs and the MD5 checksums are correct.
   (`respeaker-satellite-incubator-factory.yaml`, `respeaker-xvf-satellite-incubator-factory.yaml`,
   `koala-incubator-satellite.yaml`) are copies of these with the incubator common file and without the
   `voice_assistant` wait for BLE. Keep the device name the same, so a device keeps its Home Assistant entry.
-- `packages/factory/firmware-channel.yaml` — factory builds only: the `Firmware channel` select (`Stable`, `Beta`,
+- `packages/factory/firmware-channel.yaml` — factory builds only: the `Firmware channel` select (`Stable`,
   `Incubator (EXPERIMENTAL)`) calls `set_source_url()` on `update_http_request` with the subpath of the option index,
-  and the `Install firmware` button calls `perform()`. Home Assistant offers only a newer version, so the button is the
-  way from a beta back to an older stable, and the way between Incubator and the other channels (their versions are separate). The select
-  restores its option index: add a channel at the end only. ewt-gen runs `esphome config` on the factory config alone
+  and the `Install firmware` button calls `perform()`. Home Assistant offers only a newer version, and the versions of
+  the two channels are separate, so the button is the way between them. The select does not restore its option: each
+  factory config passes its own channel in the `channel` var. Do not add `restore_value`. Firmware up to 2027.1.0b4
+  stored the option index, and its index 1 was `Beta`, now `Incubator`. ewt-gen runs `esphome config` on the factory config alone
   before it adds the update block, so the package must not name `update_http_request` in `id()` or in a YAML id
   reference. It uses the C++ variable `update_http_request->` in lambdas, which only the compile needs.
 - `esphome/components/` — `respeaker_lite` (XMOS control of the Lite board), `respeaker_xvf3800` (XMOS DSP hub),
@@ -254,8 +255,10 @@ media_resampling_speaker ────────┘
 ```
 
 Both resamplers force 48 kHz, because the mixer needs one common sample rate. `micro_wake_word` reads channel 1 of the
-stereo `i2s_mics` microphone with `gain_factor: 4` (XVF3800: gain 1). The `stop` model is internal and the
-`activate_stop_word_once` script enables it only while the assistant speaks.
+stereo `i2s_mics` microphone with `gain_factor: 4` (XVF3800: gain 1). `voice_assistant` sends Home Assistant both
+channels, as Voice PE does: channel 0, and channel 1 with `voice_assistant_tap2_gain_factor` (16, XVF3800: 4, so 4 times
+the wake word gain). Home Assistant can select either channel for STT. Nobody measured these gains on our hardware.
+The `stop` model is internal and the `activate_stop_word_once` script enables it only while the assistant speaks.
 
 ### Home Assistant interface
 
@@ -374,13 +377,8 @@ the ESP misbehaves.
   workflow checks the version, runs `bump` on a `release/<version>` branch from `main`, and opens a draft pull request
   with the changes since the latest tag. It needs "Allow GitHub Actions to create and approve pull requests" in the
   repository settings. Merge that pull request to publish.
-- Beta channel: the `beta` branch publishes beta versions such as `2026.12.2b1` (the ESPHome format) as GitHub
-  prereleases to `<device>/beta/`. Prepare release run from `beta` ("Use workflow from") opens the pull request against `beta`; an empty
-  `version` gives the next `b<N>` of the next stable version, or of the latest beta's base if that base is later. A
-  beta must be newer than the latest stable release and the latest beta, because Home Assistant offers only a newer one.
-  `.github/scripts/latest-tag.sh stable|beta` gives the latest tag of a channel. `sort -V` sorts `2026.12.1b1` after
-  `2026.12.1`, so compare a beta by its base (`${tag%b*}`), never by `sort -V` across channels. A beta bump sets the
-  eleven places to the beta tag, so a merge of `beta` into `main` conflicts there; the next stable bump fixes them.
+- There is no beta channel. It ended with 2027.1.0. The old beta tags stay, because user configurations pin them.
+  Keep `main` current with the `dev` branch of Voice PE, and publish a release only after a test on real devices.
 - Incubator releases: the Voice Incubator firmware has its own version line, `<calver>-incubator`, for example
   `2026.12.4-incubator`. A device changes between firmwares only with `Install firmware`, so the two lines are never
   compared. Its version goes in `respeaker_lite_ref` of the three incubator factory configs. To prepare a release, run
@@ -388,22 +386,22 @@ the ESP misbehaves.
   incubator tag in the same month, else `<year>.<month>.0-incubator`. The merge starts `release-incubator.yaml`, which
   reads the version from `config/respeaker-satellite-incubator-factory.yaml` and publishes a prerelease. Before the split,
   stable releases built the incubator; `latest-tag.sh incubator` gives `2026.12.3` until the first incubator tag exists.
-  The incubator places are not bumped on `beta`, so take the values of `main` when a merge into `beta` conflicts there.
 - A Pages deploy replaces the whole site. So each release attaches `site-<device>.tar.gz` (an incubator release
-  `site-<device>-incubator.tar.gz`), and `.github/scripts/collect-sites.sh` takes the other channels from the latest
-  release of each. `beta/` gets the latest beta if its base is later than the latest stable, else the stable site.
+  `site-<device>-incubator.tar.gz`), and `.github/scripts/collect-sites.sh` takes the other channel from its latest
+  release. `beta/` always gets the stable site: there is no beta channel now, but devices with firmware up to 2027.1.0b4
+  can still read that path. Do not remove it.
   `release.yaml` and `release-incubator.yaml` share the concurrency group `pages`, so their deploys never overlap.
   Releases before 2026.12.1 have no archives.
-- The merge to `main` or `beta` starts `.github/workflows/release.yaml`: `prepare` reads the **first** `version:` line of
-  `packages/lite/device.yaml`, checks that the tag does not exist, checks the version format of the branch, and runs
+- The merge to `main` starts `.github/workflows/release.yaml`: `prepare` reads the **first** `version:` line of
+  `packages/lite/device.yaml`, checks that the tag does not exist, checks the version format, and runs
   `release-version.sh check`. Then both release workflows call `build-firmware.yaml` for `lite`, `xvf3800` and `koala`:
   it installs the pinned `ESPHOME_VERSION`, points the factory config's `respeaker_lite_ref` at the commit SHA (the tag
   does not exist yet), runs the pinned `ewt-gen` with
-  `--publish-url https://formatbce.github.io/Respeaker-ESPHome-integration/<device>` (beta: `<device>/beta`, incubator:
+  `--publish-url https://formatbce.github.io/Respeaker-ESPHome-integration/<device>` (incubator:
   `<device>/incubator`) and `--fw-version <tag>`, and checks that the generated `update:` source is that device's
   manifest. `publish-release.yaml` deploys the sites in their subpaths plus `site/index.html`, then creates the tag and
-  the GitHub release with the binaries (prefixed with the device), only after Pages succeeded. Pages must use "GitHub Actions" as its source. The `github-pages` environment must let `main` and
-  `beta` deploy (Settings > Environments > Deployment branches), or a beta run fails at `publish-pages`. A push without a new version does nothing. Do not
+  the GitHub release with the binaries (prefixed with the device), only after Pages succeeded. Pages must use "GitHub Actions" as its source. The `github-pages` environment must let `main`
+  deploy (Settings > Environments > Deployment branches). A push without a new version does nothing. Do not
   tag by hand. The tag is created last, so a manual run (`workflow_dispatch`) of a failed version can finish it.
 - Factory devices update from `https://formatbce.github.io/Respeaker-ESPHome-integration/<device>/manifest.json`. Never
   change a device's Pages path. Devices flashed before the move read the old manifest URLs; frozen bridge copies in the

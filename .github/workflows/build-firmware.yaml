@@ -27,7 +27,7 @@ on:
         type: string
         required: true
       subpath:
-        description: "Subpath under <device> on Pages: empty, /beta or /incubator"
+        description: "Subpath under <device> on Pages: empty or /incubator"
         type: string
         default: ""
       site:

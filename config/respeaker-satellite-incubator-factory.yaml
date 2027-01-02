@@ -21,7 +21,7 @@ packages:
   respeaker_satellite: !include common/respeaker-satellite-incubator-base.yaml
   # The firmware channel select. It needs the update block below, so
   # the release workflow uncomments this line. Uncomment it for a manual build.
-  # firmware_channel: !include { file: ../packages/factory/firmware-channel.yaml, vars: { device: lite } }
+  # firmware_channel: !include { file: ../packages/factory/firmware-channel.yaml, vars: { device: lite, channel: Incubator (EXPERIMENTAL) } }
   # BLE and Wi-Fi share the radio. Enable BLE again when Wi-Fi is lost.
   ble_on_wifi_lost:
     wifi:

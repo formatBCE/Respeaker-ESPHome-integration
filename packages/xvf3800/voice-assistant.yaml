@@ -10,6 +10,10 @@
 # sound URLs are substitutions there. Override any of them to use your own files.
 # =============================================================================
 
+substitutions:
+  # 4 times the micro_wake_word gain below, as in the core.
+  voice_assistant_tap2_gain_factor: "4"
+
 switch:
   # Beam Lock. When on, the XVF3800 beam is pinned to the wake-word direction
   # for the duration of command capture (released on STT VAD end). Off by default

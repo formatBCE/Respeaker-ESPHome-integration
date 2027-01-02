@@ -1,38 +1,27 @@
 #!/usr/bin/env bash
 # Lays out the GitHub Pages site in public/. Each device gets the stable
-# firmware in <device>/, the beta firmware in <device>/beta/ and the incubator
-# firmware in <device>/incubator/.
-#   collect-sites.sh stable|beta|incubator <version>
+# firmware in <device>/ and the incubator firmware in <device>/incubator/.
+#   collect-sites.sh stable|incubator
 # artifacts/site-<device>[-incubator]/ holds what this run built for its
-# channel. A deploy replaces the whole site, so the other channels come from
-# the site archives of their latest GitHub releases.
+# channel. A deploy replaces the whole site, so the other channel comes from
+# the site archives of its latest GitHub release.
+# <device>/beta/ gets the stable firmware too: there is no beta channel now, but
+# a device with firmware up to 2027.1.0b4 can still read its manifest there.
 # Needs GH_TOKEN and REPO. Run it from the repository root.
 set -euo pipefail
 
-[ $# -eq 2 ] || { echo "usage: $0 stable|beta|incubator <version>" >&2; exit 2; }
-CHANNEL=$1 V=$2
+[ $# -eq 1 ] || { echo "usage: $0 stable|incubator" >&2; exit 2; }
+CHANNEL=$1
 here=$(dirname "$0")
 
-STABLE=$(bash "$here/latest-tag.sh" stable)
-BETA=$(bash "$here/latest-tag.sh" beta)
-SRC_STABLE=$STABLE SRC_BETA=$BETA SRC_INCUBATOR=$(bash "$here/latest-tag.sh" incubator)
+SRC_STABLE=$(bash "$here/latest-tag.sh" stable)
+SRC_INCUBATOR=$(bash "$here/latest-tag.sh" incubator)
 case "$CHANNEL" in
-  stable) SRC_STABLE=artifacts STABLE=$V ;;
-  beta) SRC_BETA=artifacts ;;
+  stable) SRC_STABLE=artifacts ;;
   incubator) SRC_INCUBATOR=artifacts ;;
   *) echo "::error::Unknown channel '$CHANNEL'."; exit 1 ;;
 esac
-test -n "$STABLE" || { echo "::error::No stable release. Publish a stable release first."; exit 1; }
-
-# The beta manifest gives the newer of the latest beta and the latest stable.
-# A beta run checked in its prepare job that it is newer.
-if [ "$CHANNEL" != beta ]; then
-  BASE=${BETA%b*}
-  if [ -z "$BETA" ] || [ "$BASE" = "$STABLE" ] \
-      || [ "$(printf '%s\n' "$STABLE" "$BASE" | sort -V | tail -n1)" != "$BASE" ]; then
-    SRC_BETA=$SRC_STABLE
-  fi
-fi
+test -n "$SRC_STABLE" || { echo "::error::No stable release. Publish a stable release first."; exit 1; }
 
 DEVICES=$(ls artifacts | sed -E 's/^site-//; s/-incubator$//' | sort -u)
 test -n "$DEVICES" || { echo "::error::No site artifacts."; exit 1; }
@@ -58,8 +47,8 @@ put() {
 
 mkdir public
 cp site/index.html public/
-echo "stable: $SRC_STABLE, beta: $SRC_BETA, incubator: $SRC_INCUBATOR"
+echo "stable: $SRC_STABLE, incubator: $SRC_INCUBATOR"
 put "$SRC_STABLE" ""
-put "$SRC_BETA" /beta
+put "$SRC_STABLE" /beta
 put "$SRC_INCUBATOR" /incubator -incubator
 find public -type f | sort
