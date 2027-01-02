@@ -1,15 +1,16 @@
 # Firmware channels
 
-Each device can use three types of firmware:
+Each device can use two types of firmware:
 
 | Channel | Firmware | Version example |
 | --- | --- | --- |
 | `Stable` | The releases. Use this channel if you are not sure. | `2026.12.2` |
-| `Beta` | The test versions of the next release. A beta version can have defects. | `2026.12.3b1` |
 | `Incubator (EXPERIMENTAL)` | The firmware for the Voice Incubator app. Read [About the incubator firmware](#about-the-incubator-firmware) before you use it. | `2026.12.2-incubator` |
 
 The [releases page](https://github.com/formatBCE/Respeaker-ESPHome-integration/releases) shows all versions. It shows
-the beta versions as pre-releases.
+the incubator versions as pre-releases.
+
+There is no beta channel now. If you used it, read [Devices on the old beta channel](#devices-on-the-old-beta-channel).
 
 The procedure to change the channel is different for the two types of installation:
 
@@ -25,7 +26,8 @@ The device has two configuration entities in Home Assistant:
 - `Firmware channel` selects the channel. The default is `Stable`.
 - `Install firmware` installs the latest firmware of the selected channel.
 
-The device keeps the selected channel after an update and after a restart.
+After a restart, `Firmware channel` shows the channel of the installed firmware. So if you select a channel, install its
+firmware before you restart the device.
 
 ### Change the channel
 
@@ -38,12 +40,9 @@ firmware after the restart.**
 4. If Home Assistant shows a firmware update, install it.
 5. If Home Assistant shows no firmware update, push `Install firmware`.
 
-Home Assistant shows an update only if the version of the channel is newer than the installed version. So Home Assistant
-shows no update in these cases:
-
-- You change from `Beta` to `Stable`. A beta version is newer than the latest release.
-- You change to or from `Incubator (EXPERIMENTAL)`. The incubator firmware has its own versions, for example
-  `2026.12.4-incubator`. Home Assistant can see the version of the new channel as older.
+Home Assistant shows an update only if the version of the channel is newer than the installed version. The incubator
+firmware has its own versions, for example `2026.12.4-incubator`. So Home Assistant can see the version of the new channel
+as older, and then it shows no update.
 
 `Install firmware` installs the firmware of the channel in all cases. If the installed version is the latest version of
 the channel, `Install firmware` does nothing.
@@ -53,8 +52,11 @@ After the change, Home Assistant shows each new version of the channel as an upd
 ### The version that each channel gives
 
 - `Stable` gives the latest release.
-- `Beta` gives the latest beta version. If a release is newer than the latest beta version, `Beta` gives that release.
-- `Incubator (EXPERIMENTAL)` gives the latest incubator release. The incubator firmware has no beta versions.
+- `Incubator (EXPERIMENTAL)` gives the latest incubator release.
+
+### Devices on the old beta channel
+
+A device on the `Beta` channel gets the next release as a usual update. After that update, `Firmware channel` is `Stable`.
 
 ## Devices that you build yourself
 
@@ -74,20 +76,8 @@ substitutions:
   respeaker_lite_ref: 2026.12.2
 ```
 
-### Beta
-
-Set `respeaker_lite_ref` to the tag of a beta version:
-
-```yaml
-substitutions:
-  respeaker_lite_ref: 2026.12.3b1
-```
-
-To go back, set `respeaker_lite_ref` to the tag of a release.
-
-You can also set `respeaker_lite_ref` to `beta`, the name of the branch. The branch gets each change before the next
-beta version. A branch changes, but a tag does not. ESPHome keeps a copy of the remote files for one day. So after a
-change on the branch, select **Clean Build Files** in the ESPHome dashboard before you build.
+If you set `respeaker_lite_ref` to `beta` or to the tag of a beta version, change it to the tag of a release. The `beta`
+branch gets no more changes.
 
 ### Incubator
 
@@ -140,7 +130,7 @@ The incubator firmware does not have these functions of the other firmware:
 - The wake word selects and the daily alarm of the device.
 - The timers that Home Assistant keeps.
 
-To get these functions again, change back to `Stable` or `Beta`.
+To get these functions again, change back to `Stable`.
 
 ### Night mode
 

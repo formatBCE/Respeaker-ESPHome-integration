@@ -13,7 +13,7 @@ packages:
   koala-satellite: !include common/koala-base.yaml
   # The firmware channel select. It needs the update block below, so
   # the release workflow uncomments this line. Uncomment it for a manual build.
-  # firmware_channel: !include { file: ../packages/factory/firmware-channel.yaml, vars: { device: koala } }
+  # firmware_channel: !include { file: ../packages/factory/firmware-channel.yaml, vars: { device: koala, channel: Stable } }
 
 # Commented out for auto-publishing. Uncomment if build manually.
 

@@ -1,4 +1,4 @@
-# Firmware channel of the factory firmware: Stable, Beta or Incubator.
+# Firmware channel of the factory firmware: Stable or Incubator.
 #
 # Only the factory build includes this package. It needs `update_http_request`,
 # which ewt-gen adds in the release workflow. The factory configs keep the
@@ -11,13 +11,14 @@
 #
 # vars:
 #   device: the Pages subpath of the device (lite, xvf3800, koala)
+#   channel: the option of the channel that this firmware comes from
 #
-# Stable reads <device>/manifest.json, Beta <device>/beta/manifest.json, and
-# Incubator <device>/incubator/manifest.json. The incubator firmware includes
-# this package too, so a device can come back.
-# Home Assistant offers only a newer version, so a move to an older version
-# (Beta to Stable) or to Incubator (2026.12.1-incubator is older than
-# 2026.12.1) needs the `Install firmware` button.
+# Stable reads <device>/manifest.json, and Incubator
+# <device>/incubator/manifest.json. The incubator firmware includes this
+# package too, so a device can come back.
+# Home Assistant offers only a newer version, and the two channels have
+# separate versions. So a change of the channel can need the `Install firmware`
+# button.
 
 select:
   - platform: template
@@ -26,19 +27,18 @@ select:
     icon: mdi:source-branch
     entity_category: config
     optimistic: true
-    restore_value: true
-    # The device stores the index of the option. Add a new channel at the end,
-    # never reorder or remove one.
+    # Not restored: each firmware starts on its own channel. Firmware up to
+    # 2027.1.0b4 stored the index of the option, and index 1 was Beta. Restored
+    # here, it would select Incubator.
     options:
       - Stable
-      - Beta
       - Incubator (EXPERIMENTAL)
-    initial_option: Stable
+    initial_option: ${channel}
     on_value:
-      # Also runs at boot with the restored option, before the first check.
+      # Also runs at boot with the initial option, before the first check.
       - lambda: |-
           // The subpath of each option, in the order of the options.
-          static const char *const SUBPATHS[] = {"", "/beta", "/incubator"};
+          static const char *const SUBPATHS[] = {"", "/incubator"};
           update_http_request->set_source_url(
               std::string("https://formatbce.github.io/Respeaker-ESPHome-integration/${device}") +
               SUBPATHS[i] + "/manifest.json");

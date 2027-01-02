@@ -12,7 +12,7 @@ on:
         type: string
         required: true
       channel:
-        description: "stable, beta or incubator"
+        description: "stable or incubator"
         type: string
         required: true
       summary:
@@ -42,9 +42,8 @@ jobs:
 
       - name: Put each channel of each device in its subpath
         env:
-          V: ${{ inputs.version }}
           CHANNEL: ${{ inputs.channel }}
-        run: bash .github/scripts/collect-sites.sh "$CHANNEL" "$V"
+        run: bash .github/scripts/collect-sites.sh "$CHANNEL"
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
@@ -84,7 +83,7 @@ jobs:
           name: ${{ inputs.version }}
           body: ${{ inputs.summary }}
           generate_release_notes: true
-          # Only a stable release is the latest. Beta and incubator are prereleases.
+          # Only a stable release is the latest. An incubator release is a prerelease.
           prerelease: ${{ inputs.channel != 'stable' }}
           make_latest: ${{ inputs.channel == 'stable' }}
           files: |
