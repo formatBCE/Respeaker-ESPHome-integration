@@ -5,6 +5,7 @@ from esphome.const import CONF_ID
 
 CODEOWNERS = ["@formatBCE"]
 DEPENDENCIES = ["i2c"]
+AUTO_LOAD = ["dac_eq"]
 
 aic3204_eq_ns = cg.esphome_ns.namespace("aic3204_eq")
 AIC3204Eq = aic3204_eq_ns.class_("AIC3204Eq", cg.Component, i2c.I2CDevice)

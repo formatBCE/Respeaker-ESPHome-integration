@@ -48,9 +48,10 @@ binaries, so it also proves that all URLs and the MD5 checksums are correct.
 - `packages/` — the device definitions, split into packages:
   - `core/` — the board-independent voice satellite: `base.yaml` (boot, network, API, phase globals, the
     `respeaker_lite_ref` default), `voice-assistant.yaml` (wake word, pipeline, sounds, HA events), `media-player.yaml`,
-    `timers-alarm.yaml`, and `controls.yaml` (the Voice PE button behavior). It must not reference IDs of a board.
+    `timers-alarm.yaml`, `controls.yaml` (the Voice PE button behavior), and `speaker-eq.yaml` (the `Speaker EQ`
+    entities; each `hardware.yaml` includes it with its own variables). It must not reference IDs of a board.
     The header of `core/base.yaml` lists the IDs that a device must supply and the `wake_word_start_hook` script that a
-    device can extend; `controls.yaml` lists its own IDs and holds the button sounds. Lite and Koala use all five core
+    device can extend; `controls.yaml` lists its own IDs and holds the button sounds. Lite and Koala use all core
     packages. XVF3800 uses all of them except `controls.yaml`, because the XMOS chip owns its buttons.
   - `respeaker-lite/hardware.yaml` — the ReSpeaker Lite board: ESP32-S3, I2C, I2S, mics, speaker chain, AIC3204, XMOS
     (`respeaker_lite` component, mute, DFU), external components. Lite and Koala use it.
@@ -81,7 +82,7 @@ binaries, so it also proves that all URLs and the MD5 checksums are correct.
   before it adds the update block, so the package must not name `update_http_request` in `id()` or in a YAML id
   reference. It uses the C++ variable `update_http_request->` in lambdas, which only the compile needs.
 - `esphome/components/` — `respeaker_lite` (XMOS control of the Lite board), `aic3204_eq` (speaker equalizer, Lite and Koala), `respeaker_xvf3800` (XMOS DSP hub),
-  `aic3104` (codec), and `decimator` (the microphone platform: 48 kHz XMOS output to 16 kHz, 1 frame of 3; all devices).
+  `aic3104` (codec and its speaker equalizer), `dac_eq` (the filters and settings that both equalizers share), and `decimator` (the microphone platform: 48 kHz XMOS output to 16 kHz, 1 frame of 3; all devices).
 - `microwakeword/models/v2/` — the `kenobi` and `snooze` wake word models, served over raw GitHub URL at
   `${satellite_core_ref}`. `snooze` was trained by @dlarkinsPonderosa (XVF3800 repository #59/#60).
 - `sounds/` — the twelve built-in sounds: Ogg Opus copies (48 kbps mono) of the Voice PE sounds, CC BY 4.0
@@ -161,7 +162,7 @@ path first:
 ```yaml
 external_components:
   - source: { type: local, path: esphome/components }
-    components: [respeaker_lite, decimator, aic3204_eq]   # XVF3800: [respeaker_xvf3800, aic3104, decimator]
+    components: [respeaker_lite, decimator, aic3204_eq, dac_eq]   # XVF3800: [respeaker_xvf3800, aic3104, dac_eq, decimator]
 ```
 
 Do not commit that change. The same applies to the model and firmware URLs.
@@ -257,18 +258,28 @@ Both resamplers force 48 kHz, because the mixer needs one common sample rate. `m
 stereo `i2s_mics` microphone with `gain_factor: 4` (XVF3800: gain 1). The `stop` model is internal and the
 `activate_stop_word_once` script enables it only while the assistant speaks.
 
-### Speaker equalizer (Lite and Koala)
+### Speaker equalizer
 
-`aic3204_eq` is a companion of the stock `aic3204` component, at the same I2C address. It writes only the biquad
-coefficients of the DAC (pages 44 and 45): a high-pass and two peaking cuts, set by the `Speaker EQ` entities in
-`packages/respeaker-lite/hardware.yaml`. Those are the three biquads of block PRB_P1, which the stock component selects.
+Each device has a high-pass and two peaking cuts in its DAC, set by the `Speaker EQ` entities in
+`packages/core/speaker-eq.yaml`. A DAC driver inherits `dac_eq::DacEq`, which holds the settings. A coefficient must be
+below 1, so a filter can only cut. `dac_eq/biquad.h` has no ESPHome dependency, so you can test it with a native
+compiler.
+
+Lite and Koala: `aic3204_eq` is a companion of the stock `aic3204` component, at the same I2C address. It writes only the biquad
+coefficients of the DAC (pages 44 and 45). Those are the three biquads of block PRB_P1, which the stock component selects.
 Check this again if ESPHome changes that block. Do not use it together with the `equalizer:` option of the stock
 component (ESPHome after 2026.12): both write the same registers.
 
 Its setup must run after the reset in `AIC3204::setup()` and before the DAC power-up 2.5 s later, because a running DAC
 locks the coefficients unless adaptive mode is on. A later change goes to the unused buffer, then the chip switches
-buffers. A coefficient must be below 1, so a filter can only cut. `biquad.h` has no ESPHome dependency, so you can test
-it with a native compiler.
+buffers.
+
+XVF3800: the `aic3104` driver writes the filters itself. The codec has two biquads, which are the bands. The high-pass is
+its first-order de-emphasis filter, so it is 6 dB per octave, not 12. The coefficients have 16 bits, so a deep cut has an
+error of up to 10 dB at 100 Hz and 1 dB at 300 Hz (Q up to 4). That is why `band_min_frequency` is 300. There is no
+second buffer: the driver turns the filters off, writes, and turns them on again. The XVF3800 resets the codec when it
+restarts, so the minute check of the output gain also reads page 0 register 12 and writes the filters again if they are
+off. Always go back to page 0 after an access to page 1, because the XVF3800 writes to the codec too.
 
 ### Home Assistant interface
 

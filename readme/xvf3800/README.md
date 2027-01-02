@@ -38,6 +38,7 @@ The device gives these entities to Home Assistant:
 | DSP route | select | Chooses what each DSP output channel feeds |
 | ASR output gain | number | Gain on the ASR output (wake word; STT on the ASR route) |
 | AGC max gain (comms) | number | Maximum AGC gain of the comms output (STT on the default route) |
+| Speaker EQ | switch and numbers | Adapts the sound to your speaker, see [Speaker equalizer](/readme/speaker-eq.md) |
 | LED Ring Color Preset | select | Selects the LED ring colour |
 | LED Ring | light | Sets the LED ring colour, the brightness and the idle effect |
 | Firmware Version | text sensor | Shows the XMOS DSP firmware version |

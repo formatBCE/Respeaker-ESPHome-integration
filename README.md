@@ -23,8 +23,7 @@ The voice satellite core gives these features to all devices:
 - [Daily alarm and snooze](readme/alarms.md)
 - [TTS URI event](readme/tts_uri.md)
 - [Home Assistant blueprints](readme/blueprints.md)
-
-The Respeaker Lite and the Koala Satellite also have a [speaker equalizer](readme/speaker-eq.md).
+- [Speaker equalizer](readme/speaker-eq.md)
 
 ## Releases
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "esphome/components/audio_dac/audio_dac.h"
+#include "esphome/components/dac_eq/dac_eq.h"
 #include "esphome/components/i2c/i2c.h"
 #include "esphome/core/component.h"
 #include "esphome/core/defines.h"
@@ -97,7 +98,12 @@ namespace aic3104 {
 #define AIC3104_PASSIVE_BYPASS          0x6C // Register 108: Passive Analog Signal Bypass Selection During Power Down Register
 #define AIC3104_DAC_QUIESCENT_CUR       0x6D // Register 109: DAC Quiescent Current Adjustment Register
 
-class AIC3104 : public audio_dac::AudioDac, public Component, public i2c::I2CDevice {
+// Page 1
+#define AIC3104_EQ_COEFFICIENTS         0x01 // Registers 1-26: left DAC filters, 27-52: right DAC filters
+
+// The speaker equalizer uses the two biquads of the digital effects filter for
+// the bands, and the first-order de-emphasis filter for the high-pass.
+class AIC3104 : public audio_dac::AudioDac, public Component, public i2c::I2CDevice, public dac_eq::DacEq {
  public:
   void setup() override;
   void loop() override;
@@ -120,11 +126,17 @@ class AIC3104 : public audio_dac::AudioDac, public Component, public i2c::I2CDev
   bool write_mute_();
   bool write_volume_();
   void apply_output_gain_();
+  void on_eq_change_() override { this->schedule_check_(); }
+  bool apply_eq_();
+  // Runs the next check on the next loop, but not before the XVF3800 has set up
+  // the codec.
+  void schedule_check_();
 
   float volume_{0};
-  uint32_t next_gain_check_{0};
+  uint32_t next_check_{0};
   uint8_t output_gain_{0};
   bool output_gain_enabled_{false};
+  bool eq_active_{false};  // The DAC filters may be on
 };
 
 }  // namespace aic3104

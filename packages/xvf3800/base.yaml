@@ -123,6 +123,8 @@ external_components:
     components:
       - respeaker_xvf3800
       - aic3104
+      # The speaker equalizer, shared with the Respeaker Lite.
+      - dac_eq
       # The decimator microphone, shared with the Respeaker Lite.
       - decimator
     refresh: 0s

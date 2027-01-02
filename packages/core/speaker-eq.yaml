@@ -1,0 +1,130 @@
+# =============================================================================
+# Voice satellite core — speaker equalizer package
+#
+# The Speaker EQ entities: a high-pass and two peaking cuts in the DAC. The
+# right values depend on the speaker and the enclosure, so the equalizer is off
+# by default. It only cuts: the DAC filters cannot boost.
+#
+# The hardware package of a device includes this file with these variables:
+#   eq_id               the component that inherits dac_eq::DacEq
+#   band_min_frequency  the lowest band frequency that the DAC can do accurately
+# =============================================================================
+
+switch:
+  # Turns all filters of the speaker equalizer on or off
+  - platform: template
+    id: speaker_eq_switch
+    name: Speaker EQ
+    icon: mdi:equalizer
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - lambda: id(${eq_id}).set_eq_enabled(true);
+    on_turn_off:
+      - lambda: id(${eq_id}).set_eq_enabled(false);
+
+number:
+  # 0 turns the high-pass off.
+  - platform: template
+    id: speaker_eq_high_pass
+    name: Speaker EQ high-pass
+    icon: mdi:equalizer
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 0
+    min_value: 0
+    max_value: 300
+    step: 10
+    unit_of_measurement: Hz
+    on_value:
+      - lambda: id(${eq_id}).set_high_pass(x);
+  - platform: template
+    id: speaker_eq_band_1_frequency
+    name: Speaker EQ band 1 frequency
+    icon: mdi:equalizer
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 500
+    min_value: ${band_min_frequency}
+    max_value: 16000
+    step: 10
+    mode: box
+    unit_of_measurement: Hz
+    on_value:
+      - lambda: id(${eq_id}).set_band_frequency(0, x);
+  - platform: template
+    id: speaker_eq_band_1_gain
+    name: Speaker EQ band 1 gain
+    icon: mdi:equalizer
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 0
+    min_value: -18
+    max_value: 0
+    step: 0.5
+    mode: slider
+    unit_of_measurement: dB
+    on_value:
+      - lambda: id(${eq_id}).set_band_gain(0, x);
+  - platform: template
+    id: speaker_eq_band_1_q
+    name: Speaker EQ band 1 Q
+    icon: mdi:equalizer
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 1
+    min_value: 0.5
+    max_value: 10
+    step: 0.1
+    mode: slider
+    on_value:
+      - lambda: id(${eq_id}).set_band_q(0, x);
+  - platform: template
+    id: speaker_eq_band_2_frequency
+    name: Speaker EQ band 2 frequency
+    icon: mdi:equalizer
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 3000
+    min_value: ${band_min_frequency}
+    max_value: 16000
+    step: 10
+    mode: box
+    unit_of_measurement: Hz
+    on_value:
+      - lambda: id(${eq_id}).set_band_frequency(1, x);
+  - platform: template
+    id: speaker_eq_band_2_gain
+    name: Speaker EQ band 2 gain
+    icon: mdi:equalizer
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 0
+    min_value: -18
+    max_value: 0
+    step: 0.5
+    mode: slider
+    unit_of_measurement: dB
+    on_value:
+      - lambda: id(${eq_id}).set_band_gain(1, x);
+  - platform: template
+    id: speaker_eq_band_2_q
+    name: Speaker EQ band 2 Q
+    icon: mdi:equalizer
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 1
+    min_value: 0.5
+    max_value: 10
+    step: 0.1
+    mode: slider
+    on_value:
+      - lambda: id(${eq_id}).set_band_q(1, x);

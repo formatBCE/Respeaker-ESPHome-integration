@@ -6,6 +6,8 @@
 namespace esphome {
 namespace aic3204_eq {
 
+using namespace dac_eq;
+
 static const char *const TAG = "aic3204_eq";
 
 // TLV320AIC3204 Application Reference Guide (SLAA557), 2.4.2.2 and 2.4.5.3
@@ -31,12 +33,12 @@ void AIC3204Eq::setup() {
     this->mark_failed();
     return;
   }
-  this->dirty_ = false;
+  this->eq_dirty_ = false;
   this->next_apply_ = millis() + POWER_UP_MS;
 }
 
 void AIC3204Eq::loop() {
-  if (!this->dirty_) {
+  if (!this->eq_dirty_) {
     this->disable_loop();
     return;
   }
@@ -44,7 +46,7 @@ void AIC3204Eq::loop() {
   if ((int32_t) (now - this->next_apply_) < 0)
     return;
   if (this->apply_()) {
-    this->dirty_ = false;
+    this->eq_dirty_ = false;
     this->status_clear_warning();
     ESP_LOGD(TAG, "Equalizer updated");
   } else {
@@ -55,7 +57,7 @@ void AIC3204Eq::loop() {
 }
 
 void AIC3204Eq::dump_config() {
-  ESP_LOGCONFIG(TAG, "AIC3204 equalizer: %s", ONOFF(this->enabled_));
+  ESP_LOGCONFIG(TAG, "AIC3204 equalizer: %s", ONOFF(this->eq_enabled_));
   LOG_I2C_DEVICE(this);
   ESP_LOGCONFIG(TAG, "  High-pass: %.0f Hz", this->high_pass_);
   for (const auto &band : this->bands_) {
@@ -77,14 +79,11 @@ bool AIC3204Eq::apply_() {
 
 bool AIC3204Eq::write_coefficients_() {
   Biquad filters[1 + BAND_COUNT] = {FLAT, FLAT, FLAT};
-  if (this->enabled_) {
+  if (this->eq_enabled_) {
     if (this->high_pass_ > 0.0f)
       filters[0] = high_pass(this->high_pass_);
-    for (uint8_t i = 0; i < BAND_COUNT; i++) {
-      const Band &band = this->bands_[i];
-      if (band.gain_db < 0.0f)
-        filters[1 + i] = peak(band.frequency, band.gain_db, band.q);
-    }
+    for (uint8_t i = 0; i < BAND_COUNT; i++)
+      filters[1 + i] = this->bands_[i].filter();
   }
 
   // A coefficient has 3 bytes and takes 4 registers. The last one is reserved.
@@ -92,7 +91,7 @@ bool AIC3204Eq::write_coefficients_() {
   uint8_t *out = data;
   for (const auto &filter : filters) {
     for (double value : filter) {
-      const int32_t fixed = to_fixed(value);
+      const int32_t fixed = to_fixed<24>(value);
       *out++ = fixed >> 16;
       *out++ = fixed >> 8;
       *out++ = fixed;

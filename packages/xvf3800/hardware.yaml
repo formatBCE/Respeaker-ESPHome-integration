@@ -10,6 +10,15 @@
 # from every package, so the handler in base.yaml also runs.
 # =============================================================================
 
+packages:
+  # The Speaker EQ entities. They are off by default. The 16-bit filters of
+  # this codec are not accurate below 300 Hz.
+  speaker_eq: !include
+    file: ../core/speaker-eq.yaml
+    vars:
+      eq_id: aic3104_dac
+      band_min_frequency: 300
+
 esphome:
   on_boot:
     # The DSP component blocks startup until the firmware is current or the

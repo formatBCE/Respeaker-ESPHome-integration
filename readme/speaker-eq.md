@@ -1,7 +1,6 @@
 # Speaker equalizer
 
-The Respeaker Lite and the Koala Satellite have an equalizer for the speaker. Use it to adapt the sound to your speaker
-and your enclosure. The Respeaker XVF3800 does not have it.
+All three devices have an equalizer for the speaker. Use it to adapt the sound to your speaker and your enclosure.
 
 The equalizer operates in the audio chip (DAC), so it uses no processing time of the ESP32. It changes all sounds of the
 device: music, responses, and alarms. It is off by default.
@@ -15,12 +14,19 @@ device keeps the settings after a restart.
 | --- | --- | --- |
 | `Speaker EQ` | on, off | Turns all filters on or off. |
 | `Speaker EQ high-pass` | 0 to 300 Hz | Removes the bass below this frequency. `0` turns this filter off. |
-| `Speaker EQ band 1 frequency`, `Speaker EQ band 2 frequency` | 100 to 16000 Hz | The center of the cut. |
+| `Speaker EQ band 1 frequency`, `Speaker EQ band 2 frequency` | 100 to 16000 Hz (XVF3800: 300 to 16000 Hz) | The center of the cut. |
 | `Speaker EQ band 1 gain`, `Speaker EQ band 2 gain` | -18 to 0 dB | The depth of the cut. `0` turns this band off. |
 | `Speaker EQ band 1 Q`, `Speaker EQ band 2 Q` | 0.5 to 10 | The width of the cut. A higher value makes the cut narrower. |
 
 The equalizer cannot make a frequency louder. To make a weak range more audible, cut the strong ranges. Then increase the
 volume.
+
+The audio chip of the Respeaker XVF3800 is different:
+
+- The high-pass is less steep, so more bass stays below the set frequency.
+- A narrow and deep cut below 500 Hz is less accurate.
+- The filters are off for a moment when you change a setting.
+- The equalizer also changes the sound of the line out.
 
 ## Tune the speaker
 

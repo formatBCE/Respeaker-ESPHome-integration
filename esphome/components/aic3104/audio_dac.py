@@ -7,6 +7,7 @@ from esphome.const import CONF_ID
 
 CODEOWNERS = ["@formatBCE"]
 DEPENDENCIES = ["i2c"]
+AUTO_LOAD = ["dac_eq"]
 
 aic3104_ns = cg.esphome_ns.namespace("aic3104")
 AIC3104 = aic3104_ns.class_("AIC3104", AudioDac, cg.Component, i2c.I2CDevice)
